@@ -1,0 +1,36 @@
+name: CI
+
+# Will fail until liboqs_jll is registered in General (see DEVELOPMENT.md).
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Julia ${{ matrix.version }} - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['1.6', '1', 'pre']
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        exclude:
+          - os: ubuntu-24.04-arm
+            version: '1.6'
+          - os: macos-latest
+            version: '1.6'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: ${{ matrix.version }}
+      - uses: julia-actions/cache@v2
+      - uses: julia-actions/julia-buildpkg@v1
+      - uses: julia-actions/julia-runtest@v1
