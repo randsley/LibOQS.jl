@@ -4,6 +4,9 @@ Julia bindings to [liboqs](https://github.com/open-quantum-safe/liboqs) from the
 Open Quantum Safe project: post-quantum key encapsulation (ML-KEM, and others)
 and signatures (ML-DSA, SLH-DSA, Falcon and others).
 
+Documentation: [stable](https://randsley.github.io/LibOQS.jl/stable/) ·
+[dev](https://randsley.github.io/LibOQS.jl/dev/)
+
 > **Status: pre-release.** Not yet registered. It works with the registered
 > `liboqs_jll` (liboqs 0.14.0) and 0.16.0. See [DEVELOPMENT.md](DEVELOPMENT.md).
 >

@@ -17,3 +17,9 @@ LibOQS.bytes
 OQSError
 liboqs_version
 ```
+
+## Low-level bindings
+
+```@docs
+LibOQS.Lib
+```
