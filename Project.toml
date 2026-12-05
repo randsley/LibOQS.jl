@@ -4,12 +4,12 @@ authors = ["LibOQS.jl contributors"]
 version = "0.1.0-DEV"
 
 [deps]
-liboqs_jll = "00000000-0000-0000-0000-000000000000"
+liboqs_jll = "f73f08d5-36d9-596d-acf6-d5a4dbccad08"
 
 [compat]
-# Struct prefixes in src/lib.jl are checked against this liboqs release.
-liboqs_jll = "~0.16.0"
-julia = "1.6"
+# Struct prefixes in src/lib.jl are checked against these liboqs releases.
+liboqs_jll = "0.14, 0.16"
+julia = "1.10"
 
 [extras]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"

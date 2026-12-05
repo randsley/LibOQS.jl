@@ -1,5 +1,6 @@
-# BinaryBuilder recipe for liboqs. Copy this file to `L/liboqs/build_tarballs.jl`
-# in a fork of https://github.com/JuliaPackaging/Yggdrasil and open a PR there.
+# Update of Yggdrasil's existing L/liboqs/build_tarballs.jl (liboqs_jll 0.14.0)
+# to liboqs 0.16.0. Copy this file over `L/liboqs/build_tarballs.jl` in a fork of
+# https://github.com/JuliaPackaging/Yggdrasil and open a PR there.
 #
 # Local test (needs Linux x86_64 or a working BinaryBuilder sandbox):
 #   julia --project=@bb build_tarballs.jl --debug --verbose x86_64-linux-gnu
@@ -7,49 +8,58 @@
 
 using BinaryBuilder, Pkg
 
-name    = "liboqs"
+name = "liboqs"
 version = v"0.16.0"
 
 sources = [
-    GitSource("https://github.com/open-quantum-safe/liboqs.git",
-              "5a1a854b0dc9f2141bdc771c555ee60c37950183"),  # tag 0.16.0
+    GitSource(
+        "https://github.com/open-quantum-safe/liboqs.git",
+        "5a1a854b0dc9f2141bdc771c555ee60c37950183",  # tag 0.16.0
+    ),
 ]
 
 script = raw"""
 cd ${WORKSPACE}/srcdir/liboqs
+install_license LICENSE.txt
 
-# OQS_DIST_BUILD=ON: runtime CPU-feature dispatch. Without it the binary is tuned
-# to the build machine and can die with SIGILL on users' CPUs.
-# OQS_USE_OPENSSL=OFF: no OpenSSL_jll dependency; liboqs uses its own SHA-3/AES
-# and the OS random number generator.
-cmake -B build \
-    -DCMAKE_INSTALL_PREFIX=${prefix} \
-    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TARGET_TOOLCHAIN} \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DBUILD_SHARED_LIBS=ON \
-    -DOQS_BUILD_ONLY_LIB=ON \
-    -DOQS_DIST_BUILD=ON \
-    -DOQS_USE_OPENSSL=OFF
+# The project’s helper CMake files inject -march/-mcpu/-mtune. In cross builds these
+# override the CPU/ABI chosen by the toolchain and can select unsupported ISAs or break
+# assembly. The cross toolchain should be the sole source of ISA/ABI flags, so strip them.
+LC_ALL=C sed -i.bak -E 's/-march=[^" )]+//g; s/-mcpu=[^" )]+//g; s/-mtune=[^" )]+//g' .CMake/*.cmake cmake/*.cmake 2>/dev/null || true
+
+EXTRA_FLAGS=()
+if [[ ${target} == *arm-linux* ]]; then
+  EXTRA_FLAGS+=(-DOQS_PERMIT_UNSUPPORTED_ARCHITECTURE=ON)
+fi
+
+if [[ ${target} == *aarch64-apple* ]]; then
+  # Avoid getting errors like: error: instruction requires: sha3
+  EXTRA_FLAGS+=(-DOQS_DIST_BUILD=OFF)
+fi
+
+if [[ ${target} == *aarch64-linux* ]]; then
+  # Disable AES-NI optimizations to avoid target specific option mismatch
+  EXTRA_FLAGS+=(-DOQS_DIST_BUILD=OFF)
+  EXTRA_FLAGS+=(-DOQS_USE_AES_INSTRUCTIONS=OFF)
+fi
+
+cmake -B build -DCMAKE_INSTALL_PREFIX=${prefix} \
+  -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TARGET_TOOLCHAIN} \
+  -DOQS_USE_OPENSSL=OFF \
+  -DBUILD_SHARED_LIBS=ON \
+  -DOQS_BUILD_ONLY_LIB=ON \
+  -DCMAKE_BUILD_TYPE=Release \
+  "${EXTRA_FLAGS[@]}"
+
 cmake --build build --parallel ${nproc}
 cmake --install build
-
-# liboqs is MIT overall, but bundled third-party code carries its own licences.
-install_license LICENSE.txt
-find src -iname 'LICENSE*' -type f | while read -r f; do
-    dest="${prefix}/share/licenses/${SRC_NAME}/$(dirname "${f}" | tr '/' '_')_$(basename "${f}")"
-    install -Dm644 "${f}" "${dest}"
-done
 """
 
-# Start from everything and prune what fails in CI. Likely trouble spots:
-# Windows DLL exports, i686/armv6l/armv7l, powerpc64le, riscv64.
-platforms = supported_platforms()
+products = [LibraryProduct("liboqs", :liboqs)]
 
-products = [
-    LibraryProduct("liboqs", :liboqs),
-]
+platforms = supported_platforms()
 
 dependencies = Dependency[]
 
-build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies;
-               julia_compat = "1.6", preferred_gcc_version = v"8")
+# preferred_gcc_version=v"11" is required to build on Platform("aarch64", "linux"; libc = "musl")
+build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies; julia_compat = "1.10", preferred_gcc_version=v"11")
