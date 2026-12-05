@@ -1,7 +1,7 @@
 """
     LibOQS.Lib
 
-Raw `ccall` bindings to liboqs (checked against liboqs 0.16.0 headers).
+Raw `ccall` bindings to liboqs (checked against liboqs 0.14.0 and 0.16.0 headers).
 
 Only the *leading* fields of `OQS_KEM` / `OQS_SIG` are mirrored. Julia never
 allocates these structs, it only reads them through pointers returned by

@@ -1,30 +1,36 @@
 # Development plan
 
-## 1. Get `liboqs_jll` into Yggdrasil
+## 1. `liboqs_jll` in Yggdrasil
+
+`liboqs_jll` already exists: Yggdrasil PR #12028 added `L/liboqs`, and General
+has `liboqs_jll` 0.14.0+0 (UUID `f73f08d5-36d9-596d-acf6-d5a4dbccad08`, needs
+Julia ≥ 1.10). LibOQS.jl works with it as it is, so registering LibOQS.jl does
+not wait on Yggdrasil.
+
+`yggdrasil/L/liboqs/build_tarballs.jl` here is the upstream recipe bumped to
+0.16.0. To publish it:
 
 1. Fork <https://github.com/JuliaPackaging/Yggdrasil>.
-2. Copy `yggdrasil/L/liboqs/build_tarballs.jl` from this repository to
-   `L/liboqs/build_tarballs.jl` in the fork.
-3. Test locally on Linux:
+2. Copy the recipe over `L/liboqs/build_tarballs.jl` in the fork.
+3. Test locally. On macOS this needs Docker Desktop running:
    ```bash
    julia -e 'using Pkg; Pkg.activate("bb"; shared=true); Pkg.add("BinaryBuilder")'
    cd L/liboqs
-   julia --project=@bb build_tarballs.jl --debug --verbose x86_64-linux-gnu
+   BINARYBUILDER_RUNNER=docker BINARYBUILDER_AUTOMATIC_APPLE=true \
+     julia --project=@bb build_tarballs.jl --debug --verbose x86_64-linux-gnu
    ```
 4. Open the PR. Yggdrasil CI builds every platform. Remove the ones that fail,
    or turn off the algorithms that fail on them with `-DOQS_ENABLE_KEM_<alg>=OFF`.
-5. When the PR is merged, `liboqs_jll` is registered automatically. Replace the
-   placeholder UUID for `liboqs_jll` in `Project.toml` with the real one.
+5. When it is merged, `liboqs_jll` 0.16.0 is registered automatically.
 
-## 2. Develop the wrapper before the JLL is registered
+## 2. Develop against an unreleased liboqs
 
-Build a JLL locally and `dev` it:
+Build a JLL locally (`--deploy=local` writes `~/.julia/dev/liboqs_jll`) and
+`dev` it:
 
 ```bash
 julia --project=@bb build_tarballs.jl --deploy=local x86_64-linux-gnu
 ```
-
-This writes `~/.julia/dev/liboqs_jll`. Then:
 
 ```julia
 using Pkg
@@ -33,8 +39,10 @@ Pkg.develop(path = joinpath(DEPOT_PATH[1], "dev", "liboqs_jll"))
 Pkg.test()
 ```
 
-Set the UUID in `Project.toml` to the one in the generated
-`~/.julia/dev/liboqs_jll/Project.toml`.
+Without BinaryBuilder, build liboqs with cmake and develop a stand-in package
+named `liboqs_jll`, with the real UUID above, whose module defines
+`const liboqs = "/path/to/liboqs.dylib"`. The all-zero UUID does not work as a
+placeholder: Julia reads it as "no UUID".
 
 ## 3. Bumping liboqs
 

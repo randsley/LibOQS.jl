@@ -6,7 +6,7 @@ flipbit(v, i = 1) = (w = copy(v); w[i] ⊻= 0x01; w)
 
 @testset "LibOQS.jl" begin
     @testset "library" begin
-        @test liboqs_version() >= v"0.16.0"
+        @test liboqs_version() >= v"0.14.0"
         @test "ML-KEM-768" in kem_algorithms()
         @test "ML-DSA-65" in sig_algorithms()
         @test length(kem_algorithms(enabled_only = false)) >= length(kem_algorithms())
