@@ -1,7 +1,7 @@
 name = "LibOQS"
 uuid = "f2aaa46b-d50b-4b88-a2df-dae0cba43bf3"
 authors = ["LibOQS.jl contributors"]
-version = "0.1.0-DEV"
+version = "0.1.0"
 
 [deps]
 liboqs_jll = "f73f08d5-36d9-596d-acf6-d5a4dbccad08"
