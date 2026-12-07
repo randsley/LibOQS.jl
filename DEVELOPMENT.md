@@ -2,26 +2,27 @@
 
 ## 1. `liboqs_jll` in Yggdrasil
 
-`liboqs_jll` already exists: Yggdrasil PR #12028 added `L/liboqs`, and General
-has `liboqs_jll` 0.14.0+0 (UUID `f73f08d5-36d9-596d-acf6-d5a4dbccad08`, needs
-Julia ≥ 1.10). LibOQS.jl works with it as it is, so registering LibOQS.jl does
-not wait on Yggdrasil.
+The recipe lives upstream at
+[`L/liboqs/build_tarballs.jl`](https://github.com/JuliaPackaging/Yggdrasil/blob/master/L/liboqs/build_tarballs.jl)
+in Yggdrasil. General has `liboqs_jll` 0.14.0+0 and 0.16.0+0 (UUID
+`f73f08d5-36d9-596d-acf6-d5a4dbccad08`, needs Julia ≥ 1.10); the 0.16.0 update
+was Yggdrasil PR #15969. LibOQS.jl supports both.
 
-`yggdrasil/L/liboqs/build_tarballs.jl` here is the upstream recipe bumped to
-0.16.0. To publish it:
+To change the recipe:
 
-1. Fork <https://github.com/JuliaPackaging/Yggdrasil>.
-2. Copy the recipe over `L/liboqs/build_tarballs.jl` in the fork.
-3. Test locally. On macOS this needs Docker Desktop running:
+1. Fork <https://github.com/JuliaPackaging/Yggdrasil> and edit `L/liboqs/build_tarballs.jl`,
+   following its `AGENTS.md`: pin the commit the release tag points to, and pass the
+   tag too (`GitSource(url, hash; tag = "$(version)")`; liboqs tags have no `v`).
+2. Test locally. On macOS this needs Docker Desktop running:
    ```bash
    julia -e 'using Pkg; Pkg.activate("bb"; shared=true); Pkg.add("BinaryBuilder")'
    cd L/liboqs
    BINARYBUILDER_RUNNER=docker BINARYBUILDER_AUTOMATIC_APPLE=true \
      julia --project=@bb build_tarballs.jl --debug --verbose x86_64-linux-gnu
    ```
-4. Open the PR. Yggdrasil CI builds every platform. Remove the ones that fail,
+3. Open the PR. Yggdrasil CI builds every platform. Remove the ones that fail,
    or turn off the algorithms that fail on them with `-DOQS_ENABLE_KEM_<alg>=OFF`.
-5. When it is merged, `liboqs_jll` 0.16.0 is registered automatically.
+4. When it is merged, the new `liboqs_jll` is registered automatically.
 
 ## 2. Develop against an unreleased liboqs
 
@@ -46,7 +47,7 @@ placeholder: Julia reads it as "no UUID".
 
 ## 3. Bumping liboqs
 
-1. Update `version` and the commit hash in the Yggdrasil recipe.
+1. Update the upstream Yggdrasil recipe (`version`, commit hash and `tag`) as in §1.
 2. Compare `typedef struct OQS_KEM` / `OQS_SIG` in `src/kem/kem.h` and
    `src/sig/sig.h` with the prefix structs in `src/lib.jl`.
 3. Update `[compat] liboqs_jll` and run the tests (`struct prefix layout`
