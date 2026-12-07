@@ -1,6 +1,6 @@
 name = "LibOQS"
 uuid = "f2aaa46b-d50b-4b88-a2df-dae0cba43bf3"
-authors = ["LibOQS.jl contributors"]
+authors = ["Nigel Randsley"]
 version = "0.1.0"
 
 [deps]
